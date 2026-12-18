@@ -1,2 +1,2 @@
-c5d266da2e6227f57eb414bb1c310c0c7b1be3f3abd92af5c5a829248b10a1c4  tessane-node-linux-amd64
-b72a3be86b839ca1ea3addac59721fe792fdc392fbb44c05cf3126fd7c716c53  tessane-node-linux-arm64
+7e1ad4ffac3cf83d211a338114efbe8727d734178dfda503cf9953723455657d  tessane-node-linux-amd64
+0403b29ad91985268c922387eaafb3498d444c526b9a6f0f440449fa56490453  tessane-node-linux-arm64
