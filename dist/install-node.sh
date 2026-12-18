@@ -120,7 +120,7 @@ fi
 mkdir -p "$TESSANE_ETC_DIR"
 chmod 0700 "$TESSANE_ETC_DIR"
 
-log "enrolling node"
+log "enrolling node against API ${TESSANE_API_URL:-https://api.tessane.ai}"
 "$INSTALL_PATH" enroll --token "$TOKEN"
 unset TOKEN
 
