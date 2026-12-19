@@ -6,6 +6,8 @@ set -euo pipefail
 #   Published at https://github.com/dhdtech/tessane-node-setup/releases/latest/download/install-node.sh
 
 RELEASES_REPO="${TESSANE_RELEASES_REPO:-dhdtech/tessane-node-setup}"
+ASSET_BASE_URL="${TESSANE_INSTALL_ASSET_BASE_URL:-https://github.com/${RELEASES_REPO}/releases/latest/download}"
+ASSET_BASE_URL="${ASSET_BASE_URL%/}"
 INSTALL_PATH="/usr/local/bin/tessane-node"
 SERVICE_NAME="tessane-node"
 SERVICE_PATH="/etc/systemd/system/tessane-node.service"
@@ -72,8 +74,8 @@ cleanup() {
 trap cleanup EXIT
 
 ASSET_NAME="tessane-node-linux-${ARCH}"
-ASSET_URL="https://github.com/${RELEASES_REPO}/releases/latest/download/${ASSET_NAME}"
-SUMS_URL="https://github.com/${RELEASES_REPO}/releases/latest/download/sha256sums.txt"
+ASSET_URL="${ASSET_BASE_URL}/${ASSET_NAME}"
+SUMS_URL="${ASSET_BASE_URL}/sha256sums.txt"
 
 log "downloading ${ASSET_NAME} and checksums"
 curl -fsSL --retry 3 -o "${TMPDIR}/${ASSET_NAME}" "$ASSET_URL"
