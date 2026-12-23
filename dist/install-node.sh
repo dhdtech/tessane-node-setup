@@ -3,18 +3,24 @@ set -euo pipefail
 
 # Tessane Node bootstrap script for Debian 13+ (trixie or newer).
 # Usage:
-#   Published at https://github.com/dhdtech/tessane-node-setup/releases/latest/download/install-node.sh
+#   Configure TESSANE_INSTALL_ASSET_BASE_URL or TESSANE_RELEASES_REPO from environment.
 
-RELEASES_REPO="${TESSANE_RELEASES_REPO:-dhdtech/tessane-node-setup}"
-ASSET_BASE_URL="${TESSANE_INSTALL_ASSET_BASE_URL:-https://github.com/${RELEASES_REPO}/releases/latest/download}"
+log() { printf '[tessane-node] %s\n' "$*"; }
+die() { printf '[tessane-node] ERROR: %s\n' "$*" >&2; exit 1; }
+
+RELEASES_REPO="${TESSANE_RELEASES_REPO:-}"
+ASSET_BASE_URL="${TESSANE_INSTALL_ASSET_BASE_URL:-}"
+if [ -z "$ASSET_BASE_URL" ]; then
+  if [ -z "$RELEASES_REPO" ]; then
+    die "TESSANE_RELEASES_REPO or TESSANE_INSTALL_ASSET_BASE_URL is required"
+  fi
+  ASSET_BASE_URL="https://github.com/${RELEASES_REPO}/releases/latest/download"
+fi
 ASSET_BASE_URL="${ASSET_BASE_URL%/}"
 INSTALL_PATH="/usr/local/bin/tessane-node"
 SERVICE_NAME="tessane-node"
 SERVICE_PATH="/etc/systemd/system/tessane-node.service"
 TESSANE_ETC_DIR="/etc/tessane"
-
-log() { printf '[tessane-node] %s\n' "$*"; }
-die() { printf '[tessane-node] ERROR: %s\n' "$*" >&2; exit 1; }
 
 if [ "${EUID:-$(id -u)}" -ne 0 ]; then
   die "must be run as root (use sudo)"
@@ -122,8 +128,11 @@ fi
 mkdir -p "$TESSANE_ETC_DIR"
 chmod 0700 "$TESSANE_ETC_DIR"
 
-log "enrolling node against API ${TESSANE_API_URL:-https://api.tessane.ai}"
-"$INSTALL_PATH" enroll --token "$TOKEN"
+if [ -z "${TESSANE_API_URL:-}" ]; then
+  die "TESSANE_API_URL is required"
+fi
+log "enrolling node against API ${TESSANE_API_URL}"
+"$INSTALL_PATH" enroll --token="$TOKEN"
 unset TOKEN
 
 if [ "$HAS_SYSTEMD" -eq 1 ]; then
