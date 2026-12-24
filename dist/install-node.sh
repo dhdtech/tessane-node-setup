@@ -3,12 +3,17 @@ set -euo pipefail
 
 # Tessane Node bootstrap script for Debian 13+ (trixie or newer).
 # Usage:
+#   install-node.sh <enrollment-token>   install the daemon and enroll this machine
+#   install-node.sh --repair             reinstall the daemon of an enrolled Node
 #   Configure TESSANE_INSTALL_ASSET_BASE_URL or TESSANE_RELEASES_REPO from environment.
 
 log() { printf '[tessane-node] %s\n' "$*"; }
 die() { printf '[tessane-node] ERROR: %s\n' "$*" >&2; exit 1; }
 
 RELEASES_REPO="${TESSANE_RELEASES_REPO:-}"
+if [ -n "$RELEASES_REPO" ] && ! [[ "$RELEASES_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+  die "TESSANE_RELEASES_REPO must look like owner/name"
+fi
 ASSET_BASE_URL="${TESSANE_INSTALL_ASSET_BASE_URL:-}"
 if [ -z "$ASSET_BASE_URL" ]; then
   if [ -z "$RELEASES_REPO" ]; then
@@ -21,14 +26,21 @@ INSTALL_PATH="/usr/local/bin/tessane-node"
 SERVICE_NAME="tessane-node"
 SERVICE_PATH="/etc/systemd/system/tessane-node.service"
 TESSANE_ETC_DIR="/etc/tessane"
+RELEASE_ENV_PATH="${TESSANE_ETC_DIR}/release.env"
 
 if [ "${EUID:-$(id -u)}" -ne 0 ]; then
   die "must be run as root (use sudo)"
 fi
 
+REPAIR=0
 TOKEN="${1:-}"
-if [ -z "$TOKEN" ]; then
-  die "usage: install-node.sh <enrollment-token>"
+if [ "$TOKEN" = "--repair" ]; then
+  REPAIR=1
+  TOKEN=""
+  [ -s "${TESSANE_ETC_DIR}/credentials.json" ] || die "no enrolled Node on this machine; enroll it from Swarm"
+  [ -n "$RELEASES_REPO" ] || die "TESSANE_RELEASES_REPO is required to repair a Node"
+elif [ -z "$TOKEN" ]; then
+  die "usage: install-node.sh <enrollment-token> | --repair"
 fi
 
 if [ ! -r /etc/os-release ]; then
@@ -109,6 +121,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=root
+EnvironmentFile=-/etc/tessane/release.env
 ExecStart=/usr/local/bin/tessane-node run
 Restart=always
 RestartSec=5
@@ -126,11 +139,21 @@ fi
 mkdir -p "$TESSANE_ETC_DIR"
 chmod 0700 "$TESSANE_ETC_DIR"
 
-if [ -z "${TESSANE_API_URL:-}" ]; then
-  die "TESSANE_API_URL is required"
+if [ -n "$RELEASES_REPO" ]; then
+  printf 'TESSANE_RELEASE_REPO=%s\n' "$RELEASES_REPO" > "$RELEASE_ENV_PATH"
+  chmod 0600 "$RELEASE_ENV_PATH"
+  export TESSANE_RELEASE_REPO="$RELEASES_REPO"
+else
+  log "warning: TESSANE_RELEASES_REPO is not set; this Node cannot check for updates"
 fi
-log "enrolling node against API ${TESSANE_API_URL}"
-"$INSTALL_PATH" enroll --token="$TOKEN"
+
+if [ "$REPAIR" -eq 0 ]; then
+  if [ -z "${TESSANE_API_URL:-}" ]; then
+    die "TESSANE_API_URL is required"
+  fi
+  log "enrolling node against API ${TESSANE_API_URL}"
+  "$INSTALL_PATH" enroll --token="$TOKEN"
+fi
 unset TOKEN
 
 if [ "$HAS_SYSTEMD" -eq 1 ]; then
@@ -141,6 +164,17 @@ if [ "$HAS_SYSTEMD" -eq 1 ]; then
     log "warning: ${SERVICE_NAME} is not active yet (check journalctl -u ${SERVICE_NAME})"
   fi
 else
+  if [ "$REPAIR" -eq 1 ]; then
+    # /proc instead of pkill: slim images ship without procps.
+    for exe in /proc/[0-9]*/exe; do
+      case "$(readlink "$exe" 2>/dev/null || true)" in
+        "$INSTALL_PATH"|"$INSTALL_PATH (deleted)")
+          pid="${exe#/proc/}"
+          kill "${pid%/exe}" 2>/dev/null || true
+          ;;
+      esac
+    done
+  fi
   log "systemd is not running; starting tessane-node in the background"
   nohup "$INSTALL_PATH" run >/dev/null 2>&1 &
 fi

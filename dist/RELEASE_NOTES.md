@@ -1,5 +1,12 @@
 # Tessane Node daemon release notes
 
+## Updates on installed Nodes
+
+- A newly installed Node now knows where to look for updates. Before this version the service started
+  without a release source and never found one.
+- A Node installed earlier needs one repair by an operator; see "Repair an installed Node" in
+  `daemon/README.md`. The Node keeps its enrollment, repositories and logins.
+
 ## Run signals
 
 - Up to 5 quiet minutes in the terminal are normal: a working run sends a `HEARTBEAT` at start, on
