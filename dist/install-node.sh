@@ -109,9 +109,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=root
-ExecStartPre=-/usr/bin/tmux -L tessane kill-server
 ExecStart=/usr/local/bin/tessane-node run
-ExecStop=-/usr/bin/tmux -L tessane kill-server
 Restart=always
 RestartSec=5
 
