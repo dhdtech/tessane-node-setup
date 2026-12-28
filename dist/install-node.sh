@@ -275,6 +275,7 @@ CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_CHOWN CAP_DAC_OVERRIDE
 Environment=HOME=/var/lib/tessane
 Environment=TESSANE_NODE_SESSION_USER=tessane-session
 Environment=TESSANE_NODE_SESSION_GROUP=tessane-session
+Environment=TESSANE_NODE_ALLOW_SECRET_AUTH=true
 EnvironmentFile=-/etc/tessane/release.env
 WorkingDirectory=/var/lib/tessane
 ExecStart=/usr/local/bin/tessane-node run
@@ -328,11 +329,32 @@ if [ "$REPAIR" -eq 0 ]; then
   if ! "$INSTALL_PATH" enroll --help 2>&1 | grep -q -- '--token-stdin'; then
     die "installed tessane-node does not support protected stdin enrollment; refusing to pass the token in arguments or environment"
   fi
+  OLD_NODE_ID=""
+  OLD_NODE_SECRET=""
+  CREDENTIALS_PATH="${TESSANE_ETC_DIR}/credentials.json"
+  if [ -r "$CREDENTIALS_PATH" ]; then
+    OLD_NODE_ID="$(sed -n 's/.*"node_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$CREDENTIALS_PATH" | head -n 1 || true)"
+    OLD_NODE_SECRET="$(sed -n 's/.*"node_secret"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$CREDENTIALS_PATH" | head -n 1 || true)"
+  fi
   log "enrolling node against API ${TESSANE_API_URL}"
   printf '%s\n' "$TOKEN" | runuser -u tessane -- env HOME=/var/lib/tessane \
     TESSANE_ETC_DIR="$TESSANE_ETC_DIR" TESSANE_API_URL="$TESSANE_API_URL" \
     "$INSTALL_PATH" enroll --token-stdin
   unset TOKEN
+  NEW_NODE_ID=""
+  if [ -r "$CREDENTIALS_PATH" ]; then
+    NEW_NODE_ID="$(sed -n 's/.*"node_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$CREDENTIALS_PATH" | head -n 1 || true)"
+  fi
+  if [ -n "$OLD_NODE_ID" ] && [ "$OLD_NODE_ID" != "$NEW_NODE_ID" ]; then
+    log "revoking previous node enrollment"
+    if ! printf '{"node_id":"%s","node_secret":"%s"}\n' "$OLD_NODE_ID" "$OLD_NODE_SECRET" \
+      | curl --silent --show-error --fail --connect-timeout 10 --max-time 20 \
+        -H 'Content-Type: application/json' --data-binary @- \
+        "${TESSANE_API_URL%/}/api/v1/node/revoke/" >/dev/null; then
+      log "warning: failed to revoke previous node enrollment; its auth may still be active"
+    fi
+  fi
+  unset OLD_NODE_SECRET OLD_NODE_ID NEW_NODE_ID
 fi
 
 if [ "$HAS_SYSTEMD" -eq 1 ]; then

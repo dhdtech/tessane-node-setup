@@ -1,5 +1,10 @@
 # Tessane Node daemon release notes
 
+## Terminal sessions
+
+- Terminal sessions now start with `SHELL=/bin/bash`, so nodes whose session account uses
+  `/usr/sbin/nologin` keep their tmux sessions alive instead of failing with "no sessions".
+
 ## Updates on installed Nodes
 
 - A newly installed Node now knows where to look for updates. Before this version the service started
