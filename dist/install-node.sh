@@ -31,7 +31,8 @@ if [ -z "$ASSET_BASE_URL" ]; then
   ASSET_BASE_URL="https://github.com/${RELEASES_REPO}/releases/latest/download"
 fi
 ASSET_BASE_URL="${ASSET_BASE_URL%/}"
-INSTALL_PATH="/usr/local/bin/tessane-node"
+INSTALL_PATH="/var/lib/tessane/bin/tessane-node"
+LINK_PATH="/usr/local/bin/tessane-node"
 MAKE_SHIM_PATH="/usr/local/bin/make"
 SERVICE_NAME="tessane-node"
 SERVICE_PATH="/etc/systemd/system/tessane-node.service"
@@ -244,6 +245,7 @@ ensure_accounts_and_dirs() {
       --no-create-home --shell /usr/sbin/nologin tessane-session
   fi
   install -d -m 0711 -o tessane -g tessane /var/lib/tessane
+  install -d -m 0750 -o tessane -g tessane /var/lib/tessane/bin
   install -d -m 0711 -o tessane -g tessane /var/lib/tessane/sessions
   install -d -m 0700 -o tessane-session -g tessane-session \
     /var/lib/tessane/sessions/tessane-session
@@ -253,7 +255,8 @@ ensure_accounts_and_dirs() {
 }
 
 ensure_accounts_and_dirs
-install -m 0755 "${TMPDIR}/${ASSET_NAME}" "$INSTALL_PATH"
+install -m 0755 -o tessane -g tessane "${TMPDIR}/${ASSET_NAME}" "$INSTALL_PATH"
+ln -sfn "$INSTALL_PATH" "$LINK_PATH"
 
 cat > "$SERVICE_PATH" <<'UNIT'
 [Unit]
@@ -278,7 +281,7 @@ Environment=TESSANE_NODE_SESSION_GROUP=tessane-session
 Environment=TESSANE_NODE_ALLOW_SECRET_AUTH=true
 EnvironmentFile=-/etc/tessane/release.env
 WorkingDirectory=/var/lib/tessane
-ExecStart=/usr/local/bin/tessane-node run
+ExecStart=/var/lib/tessane/bin/tessane-node run
 Restart=always
 RestartSec=5
 WatchdogSec=60
@@ -368,7 +371,7 @@ else
   # /proc instead of pkill: slim images ship without procps.
   for exe in /proc/[0-9]*/exe; do
     case "$(readlink "$exe" 2>/dev/null || true)" in
-      "$INSTALL_PATH"|"$INSTALL_PATH (deleted)")
+      "$INSTALL_PATH"|"$INSTALL_PATH (deleted)"|"$LINK_PATH"|"$LINK_PATH (deleted)")
         pid="${exe#/proc/}"
         kill "${pid%/exe}" 2>/dev/null || true
         ;;

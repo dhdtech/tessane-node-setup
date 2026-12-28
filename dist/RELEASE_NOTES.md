@@ -1,5 +1,10 @@
 # Tessane Node daemon release notes
 
+## Installed binary location
+
+- The daemon binary now installs at `/var/lib/tessane/bin/tessane-node`, inside the service's writable state directory, with `/usr/local/bin/tessane-node` kept as a symlink. Self-update works with the hardened systemd sandbox.
+- An existing Node updates by running `install-node.sh --repair` once as root, which moves the installed binary and updates the service unit.
+
 ## Terminal sessions
 
 - Terminal sessions now start with `SHELL=/bin/bash`, so nodes whose session account uses
