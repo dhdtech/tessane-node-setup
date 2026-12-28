@@ -28,6 +28,9 @@ jobs:
             dist/tessane-node-linux-amd64 \
             dist/tessane-node-linux-arm64 \
             dist/sha256sums.txt \
+            dist/sha256sums.txt.sig \
+            dist/release-metadata.json \
+            dist/release-metadata.json.sig \
             dist/install-node.sh; do
             if [[ ! -s "$asset" ]]; then
               echo "missing release asset: $asset" >&2
@@ -53,4 +56,7 @@ jobs:
             dist/tessane-node-linux-amd64 \
             dist/tessane-node-linux-arm64 \
             dist/sha256sums.txt \
+            dist/sha256sums.txt.sig \
+            dist/release-metadata.json \
+            dist/release-metadata.json.sig \
             dist/install-node.sh
