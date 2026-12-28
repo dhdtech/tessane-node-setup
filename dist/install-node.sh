@@ -268,40 +268,20 @@ StartLimitIntervalSec=0
 [Service]
 Type=notify
 NotifyAccess=main
-# Dedicated unprivileged daemon account. Sessions drop to the separate
-# TESSANE_NODE_SESSION_USER account using the ambient capabilities below;
-# CAP_CHOWN/CAP_DAC_OVERRIDE let the daemon prepare private per-session dirs.
-User=tessane
-Group=tessane
-AmbientCapabilities=CAP_SETUID CAP_SETGID CAP_CHOWN CAP_DAC_OVERRIDE
-CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_CHOWN CAP_DAC_OVERRIDE
-Environment=HOME=/var/lib/tessane
+User=root
+Group=root
+Environment=HOME=/root
 Environment=TESSANE_NODE_SESSION_USER=tessane-session
 Environment=TESSANE_NODE_SESSION_GROUP=tessane-session
 Environment=TESSANE_NODE_ALLOW_SECRET_AUTH=true
 EnvironmentFile=-/etc/tessane/release.env
-WorkingDirectory=/var/lib/tessane
+WorkingDirectory=/root
 ExecStart=/var/lib/tessane/bin/tessane-node run
 Restart=always
 RestartSec=5
 WatchdogSec=60
 TimeoutStopSec=20
 LimitNOFILE=65536
-NoNewPrivileges=true
-ProtectSystem=strict
-ProtectHome=true
-PrivateTmp=true
-PrivateDevices=true
-ProtectKernelTunables=true
-ProtectKernelModules=true
-ProtectControlGroups=true
-RestrictSUIDSGID=true
-RestrictRealtime=true
-LockPersonality=true
-ReadWritePaths=/var/lib/tessane /srv/tessane /run/tessane /etc/tessane
-
-[Install]
-WantedBy=multi-user.target
 UNIT
 chmod 0644 "$SERVICE_PATH"
 HAS_SYSTEMD=0

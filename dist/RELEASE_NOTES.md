@@ -1,5 +1,9 @@
 # Tessane Node daemon release notes
 
+## Requirement and skill installation
+
+- The daemon service runs as root again so requirement, skill and MCP installers can write system paths and `/root`; terminal sessions still drop to the unprivileged `tessane-session` account.
+
 ## Installed binary location
 
 - The daemon binary now installs at `/var/lib/tessane/bin/tessane-node`, inside the service's writable state directory, with `/usr/local/bin/tessane-node` kept as a symlink. Self-update works with the hardened systemd sandbox.
