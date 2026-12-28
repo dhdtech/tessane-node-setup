@@ -32,6 +32,7 @@ if [ -z "$ASSET_BASE_URL" ]; then
 fi
 ASSET_BASE_URL="${ASSET_BASE_URL%/}"
 INSTALL_PATH="/usr/local/bin/tessane-node"
+MAKE_SHIM_PATH="/usr/local/bin/make"
 SERVICE_NAME="tessane-node"
 SERVICE_PATH="/etc/systemd/system/tessane-node.service"
 TESSANE_ETC_DIR="/etc/tessane"
@@ -210,7 +211,7 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 missing_packages=()
-for pkg in curl ca-certificates openssl tmux util-linux passwd; do
+for pkg in curl ca-certificates openssl tmux util-linux passwd make; do
   if ! dpkg -s "$pkg" >/dev/null 2>&1; then
     missing_packages+=("$pkg")
   fi
@@ -220,6 +221,11 @@ if [ "${#missing_packages[@]}" -gt 0 ]; then
   apt-get update -y
   apt-get install -y --no-install-recommends "${missing_packages[@]}"
 fi
+cat > "$MAKE_SHIM_PATH" <<'SHIM'
+#!/bin/sh
+exec /usr/bin/make SHELL=/bin/bash "$@"
+SHIM
+chmod 0755 "$MAKE_SHIM_PATH"
 
 ensure_accounts_and_dirs() {
   if ! getent group tessane >/dev/null 2>&1; then
@@ -337,20 +343,17 @@ if [ "$HAS_SYSTEMD" -eq 1 ]; then
     log "warning: ${SERVICE_NAME} is not active yet (check journalctl -u ${SERVICE_NAME})"
   fi
 else
-  if [ "$REPAIR" -eq 1 ]; then
-    # /proc instead of pkill: slim images ship without procps.
-    for exe in /proc/[0-9]*/exe; do
-      case "$(readlink "$exe" 2>/dev/null || true)" in
-        "$INSTALL_PATH"|"$INSTALL_PATH (deleted)")
-          pid="${exe#/proc/}"
-          kill "${pid%/exe}" 2>/dev/null || true
-          ;;
-      esac
-    done
-  fi
+  # /proc instead of pkill: slim images ship without procps.
+  for exe in /proc/[0-9]*/exe; do
+    case "$(readlink "$exe" 2>/dev/null || true)" in
+      "$INSTALL_PATH"|"$INSTALL_PATH (deleted)")
+        pid="${exe#/proc/}"
+        kill "${pid%/exe}" 2>/dev/null || true
+        ;;
+    esac
+  done
   log "systemd is not running; starting tessane-node in the background"
-  nohup runuser -u tessane -- env HOME=/var/lib/tessane \
-    TESSANE_ETC_DIR="$TESSANE_ETC_DIR" "$INSTALL_PATH" run >/dev/null 2>&1 &
+  nohup env HOME=/root TESSANE_ETC_DIR="$TESSANE_ETC_DIR" "$INSTALL_PATH" run >/dev/null 2>&1 &
 fi
 
 log "installation complete"
