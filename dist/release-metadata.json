@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "version": "0.1.29",
+  "version": "0.1.30",
   "assets": [
-    {"name": "tessane-node-linux-amd64", "sha256": "a51d8d3719a0c036eef463d2ae78f1ba1183f326949f007b93a89fb6a5bc42f0", "size": 7656448},
-    {"name": "tessane-node-linux-arm64", "sha256": "7f3e704f9f06e9d4ee4dedcb26665c9e352e33e544f8b8b6f95d81f45c16595c", "size": 6267264}
+    {"name": "tessane-node-linux-amd64", "sha256": "16b831a47bceac10cbb065eb7450a726458551b7ba003858be5b0baed005ef6b", "size": 7763008},
+    {"name": "tessane-node-linux-arm64", "sha256": "761f0af4bbf95e3d76d5c5cfaa81ec2c2af2f81533fee67d94b2208981822543", "size": 6336968}
   ]
 }

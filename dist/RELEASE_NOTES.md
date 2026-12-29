@@ -30,3 +30,11 @@
 - The signal format is unchanged, so the Node stays compatible with older and newer skills packs.
 - Rolling back by reinstalling the previous Node version restores the previous behavior with no
   format or state incompatibility.
+
+## Reliable fleet heal operations
+
+- Requirement and skill install commands now run as root in fresh `systemd-run` transient units with `PrivateTmp=yes`, a dedicated cgroup, runtime timeout and deterministic environment, so stale `/tmp` files and sandbox permissions cannot break installs.
+- Preflight checks run before every heal batch: root identity, read-only mounts, free space and inodes, `/tmp` permissions, package manager activity, interrupted `dpkg` state and managed directory permissions, with safe automatic repairs and clear errors.
+- Heal steps are journaled under the daemon state directory with command hashes, attempts, exit codes and durations, allowing completed steps to resume and transient network failures to retry with bounded backoff.
+- Node-wide heal operations are serialized with an exclusive lock, and failure logs include an actionable category such as timeout, filesystem, permission, package manager or network.
+- Daemon self-update now waits for the restarted service to become active and report the expected version before declaring success, restoring the previous binary and restarting it on failure.
