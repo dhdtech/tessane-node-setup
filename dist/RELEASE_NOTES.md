@@ -37,4 +37,5 @@
 - Preflight checks run before every heal batch: root identity, read-only mounts, free space and inodes, `/tmp` permissions, package manager activity, interrupted `dpkg` state and managed directory permissions, with safe automatic repairs and clear errors.
 - Heal steps are journaled under the daemon state directory with command hashes, attempts, exit codes and durations, allowing completed steps to resume and transient network failures to retry with bounded backoff.
 - Node-wide heal operations are serialized with an exclusive lock, and failure logs include an actionable category such as timeout, filesystem, permission, package manager or network.
+- Heal commands pass shell variables through systemd without early expansion, and successful items record their applied hashes even when another item in the same batch fails.
 - Daemon self-update now waits for the restarted service to become active and report the expected version before declaring success, restoring the previous binary and restarting it on failure.
